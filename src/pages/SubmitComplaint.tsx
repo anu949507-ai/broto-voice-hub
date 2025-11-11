@@ -14,6 +14,9 @@ import { Link } from "react-router-dom";
 const SubmitComplaint = () => {
   const { toast } = useToast();
   const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    password: "",
     title: "",
     category: "",
     description: "",
@@ -32,10 +35,31 @@ const SubmitComplaint = () => {
     e.preventDefault();
     
     // Basic validation
-    if (!formData.title || !formData.category || !formData.description) {
+    if (!formData.name || !formData.email || !formData.password || !formData.title || !formData.category || !formData.description) {
       toast({
         title: "Missing Information",
         description: "Please fill in all required fields",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(formData.email)) {
+      toast({
+        title: "Invalid Email",
+        description: "Please enter a valid email address",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Password validation
+    if (formData.password.length < 6) {
+      toast({
+        title: "Weak Password",
+        description: "Password must be at least 6 characters long",
         variant: "destructive",
       });
       return;
@@ -49,6 +73,9 @@ const SubmitComplaint = () => {
 
     // Reset form
     setFormData({
+      name: "",
+      email: "",
+      password: "",
       title: "",
       category: "",
       description: "",
@@ -78,6 +105,60 @@ const SubmitComplaint = () => {
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleSubmit} className="space-y-6">
+                  <div className="space-y-4 p-4 bg-muted/50 rounded-lg border">
+                    <h3 className="text-sm font-semibold text-foreground">Student Information</h3>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="name">
+                        Full Name <span className="text-destructive">*</span>
+                      </Label>
+                      <Input
+                        id="name"
+                        placeholder="Enter your full name"
+                        value={formData.name}
+                        onChange={(e) =>
+                          setFormData({ ...formData, name: e.target.value })
+                        }
+                        required
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="email">
+                        Email <span className="text-destructive">*</span>
+                      </Label>
+                      <Input
+                        id="email"
+                        type="email"
+                        placeholder="your.email@example.com"
+                        value={formData.email}
+                        onChange={(e) =>
+                          setFormData({ ...formData, email: e.target.value })
+                        }
+                        required
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="password">
+                        Password <span className="text-destructive">*</span>
+                      </Label>
+                      <Input
+                        id="password"
+                        type="password"
+                        placeholder="Enter a password (min 6 characters)"
+                        value={formData.password}
+                        onChange={(e) =>
+                          setFormData({ ...formData, password: e.target.value })
+                        }
+                        required
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Use this password to track your complaint later
+                      </p>
+                    </div>
+                  </div>
+
                   <div className="space-y-2">
                     <Label htmlFor="title">
                       Complaint Title <span className="text-destructive">*</span>
