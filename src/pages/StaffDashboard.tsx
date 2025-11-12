@@ -1,51 +1,92 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import Layout from "@/components/Layout";
 import ComplaintCard from "@/components/ComplaintCard";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AlertCircle, Clock, CheckCircle, TrendingUp } from "lucide-react";
+import { AlertCircle, Clock, CheckCircle, TrendingUp, Loader2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 const StaffDashboard = () => {
+  const navigate = useNavigate();
+  const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("all");
+  const [loading, setLoading] = useState(true);
+  const [complaints, setComplaints] = useState<any[]>([]);
+  const [isStaff, setIsStaff] = useState(false);
 
-  // Mock data - will be replaced with actual data from backend
-  const complaints = [
-    {
-      id: "1",
-      title: "Internet connectivity issues in Lab 2",
-      category: "Technical Support",
-      status: "in-progress" as const,
-      date: "2025-01-15",
-      description: "The Wi-Fi connection in Lab 2 keeps dropping every 15-20 minutes.",
-      assignedTo: "John Doe",
-    },
-    {
-      id: "2",
-      title: "Broken chairs in Classroom A",
-      category: "Infrastructure",
-      status: "resolved" as const,
-      date: "2025-01-10",
-      description: "Several chairs in Classroom A are broken and uncomfortable.",
-      assignedTo: "Jane Smith",
-    },
-    {
-      id: "3",
-      title: "Late response from faculty",
-      category: "Faculty",
-      status: "pending" as const,
-      date: "2025-01-18",
-      description: "Haven't received responses to project-related questions.",
-    },
-    {
-      id: "4",
-      title: "AC not working in cafeteria",
-      category: "Facilities",
-      status: "in-progress" as const,
-      date: "2025-01-16",
-      description: "AC system malfunctioning for three days.",
-      assignedTo: "Mike Johnson",
-    },
-  ];
+  useEffect(() => {
+    checkStaffAccess();
+    fetchComplaints();
+  }, []);
+
+  const checkStaffAccess = async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    
+    if (!session) {
+      navigate("/auth");
+      return;
+    }
+
+    const { data: roles } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", session.user.id);
+
+    const hasStaffAccess = roles?.some(
+      (r) => r.role === "staff" || r.role === "admin"
+    );
+
+    if (!hasStaffAccess) {
+      toast({
+        title: "Access Denied",
+        description: "You don't have permission to access the staff dashboard.",
+        variant: "destructive",
+      });
+      navigate("/");
+      return;
+    }
+
+    setIsStaff(true);
+  };
+
+  const fetchComplaints = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("complaints")
+        .select(`
+          *,
+          profiles:student_id (
+            name,
+            email
+          )
+        `)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      const formattedComplaints = data?.map((complaint) => ({
+        id: complaint.id,
+        title: complaint.title,
+        category: complaint.category,
+        status: complaint.status,
+        date: new Date(complaint.created_at).toLocaleDateString(),
+        description: complaint.description,
+        assignedTo: complaint.assigned_to ? "Staff Member" : undefined,
+      })) || [];
+
+      setComplaints(formattedComplaints);
+    } catch (error: any) {
+      toast({
+        title: "Error loading complaints",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const stats = [
     {
@@ -82,6 +123,16 @@ const StaffDashboard = () => {
     if (activeTab === "all") return true;
     return complaint.status === activeTab;
   });
+
+  if (loading || !isStaff) {
+    return (
+      <Layout>
+        <div className="flex items-center justify-center min-h-screen">
+          <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+      </Layout>
+    );
+  }
 
   return (
     <Layout>

@@ -5,22 +5,46 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { InfoIcon, Send } from "lucide-react";
-import { useState } from "react";
+import { InfoIcon, Send, Loader2 } from "lucide-react";
+import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { useNavigate } from "react-router-dom";
 import Layout from "@/components/Layout";
 import { Link } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
 
 const SubmitComplaint = () => {
   const { toast } = useToast();
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
+  const [user, setUser] = useState<any>(null);
   const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    password: "",
+    phone: "",
     title: "",
     category: "",
     description: "",
   });
+
+  useEffect(() => {
+    // Check authentication
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!session) {
+        navigate("/auth");
+      } else {
+        setUser(session.user);
+      }
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!session) {
+        navigate("/auth");
+      } else {
+        setUser(session.user);
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, [navigate]);
 
   const categories = [
     "Infrastructure",
@@ -31,11 +55,20 @@ const SubmitComplaint = () => {
     "Other",
   ];
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
+    if (!user) {
+      toast({
+        title: "Not authenticated",
+        description: "Please log in to submit a complaint.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     // Basic validation
-    if (!formData.name || !formData.email || !formData.password || !formData.title || !formData.category || !formData.description) {
+    if (!formData.title || !formData.category || !formData.description) {
       toast({
         title: "Missing Information",
         description: "Please fill in all required fields",
@@ -44,42 +77,49 @@ const SubmitComplaint = () => {
       return;
     }
 
-    // Email validation
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(formData.email)) {
+    if (formData.description.length < 50) {
       toast({
-        title: "Invalid Email",
-        description: "Please enter a valid email address",
+        title: "Description too short",
+        description: "Please provide at least 50 characters in the description.",
         variant: "destructive",
       });
       return;
     }
 
-    // Password validation
-    if (formData.password.length < 6) {
+    setLoading(true);
+
+    try {
+      const { error } = await supabase.from("complaints").insert({
+        student_id: user.id,
+        title: formData.title,
+        category: formData.category,
+        description: formData.description,
+        status: "pending",
+      });
+
+      if (error) throw error;
+
       toast({
-        title: "Weak Password",
-        description: "Password must be at least 6 characters long",
+        title: "Complaint Submitted",
+        description: "Your complaint has been submitted successfully. You can track its progress in the Track Complaints page.",
+      });
+
+      // Reset form
+      setFormData({
+        phone: "",
+        title: "",
+        category: "",
+        description: "",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Submission failed",
+        description: error.message,
         variant: "destructive",
       });
-      return;
+    } finally {
+      setLoading(false);
     }
-
-    // TODO: Implement actual submission logic with backend
-    toast({
-      title: "Complaint Submitted",
-      description: "Your complaint has been submitted successfully. You can track its progress in the Track Complaints page.",
-    });
-
-    // Reset form
-    setFormData({
-      name: "",
-      email: "",
-      password: "",
-      title: "",
-      category: "",
-      description: "",
-    });
   };
 
   return (
@@ -105,58 +145,20 @@ const SubmitComplaint = () => {
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleSubmit} className="space-y-6">
-                  <div className="space-y-4 p-4 bg-muted/50 rounded-lg border">
-                    <h3 className="text-sm font-semibold text-foreground">Student Information</h3>
-                    
-                    <div className="space-y-2">
-                      <Label htmlFor="name">
-                        Full Name <span className="text-destructive">*</span>
-                      </Label>
-                      <Input
-                        id="name"
-                        placeholder="Enter your full name"
-                        value={formData.name}
-                        onChange={(e) =>
-                          setFormData({ ...formData, name: e.target.value })
-                        }
-                        required
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="email">
-                        Email <span className="text-destructive">*</span>
-                      </Label>
-                      <Input
-                        id="email"
-                        type="email"
-                        placeholder="your.email@example.com"
-                        value={formData.email}
-                        onChange={(e) =>
-                          setFormData({ ...formData, email: e.target.value })
-                        }
-                        required
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="password">
-                        Password <span className="text-destructive">*</span>
-                      </Label>
-                      <Input
-                        id="password"
-                        type="password"
-                        placeholder="Enter a password (min 6 characters)"
-                        value={formData.password}
-                        onChange={(e) =>
-                          setFormData({ ...formData, password: e.target.value })
-                        }
-                        required
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        Use this password to track your complaint later
-                      </p>
-                    </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="phone">Phone Number (Optional)</Label>
+                    <Input
+                      id="phone"
+                      type="tel"
+                      placeholder="+91 1234567890"
+                      value={formData.phone}
+                      onChange={(e) =>
+                        setFormData({ ...formData, phone: e.target.value })
+                      }
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Provide a contact number for urgent updates
+                    </p>
                   </div>
 
                   <div className="space-y-2">
@@ -217,8 +219,12 @@ const SubmitComplaint = () => {
                   </div>
 
                   <div className="flex gap-3">
-                    <Button type="submit" className="flex-1">
-                      <Send className="mr-2 h-4 w-4" />
+                    <Button type="submit" className="flex-1" disabled={loading}>
+                      {loading ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : (
+                        <Send className="mr-2 h-4 w-4" />
+                      )}
                       Submit Complaint
                     </Button>
                     <Link to="/guidance">
