@@ -1,52 +1,67 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search } from "lucide-react";
+import { Search, Loader2 } from "lucide-react";
 import Layout from "@/components/Layout";
 import ComplaintCard from "@/components/ComplaintCard";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { useNavigate } from "react-router-dom";
 
 const TrackComplaints = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [complaints, setComplaints] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
 
-  // Mock data - will be replaced with actual data from backend
-  const complaints = [
-    {
-      id: "1",
-      title: "Internet connectivity issues in Lab 2",
-      category: "Technical Support",
-      status: "in-progress" as const,
-      date: "2025-01-15",
-      description: "The Wi-Fi connection in Lab 2 keeps dropping every 15-20 minutes, affecting our ability to complete online assignments.",
-      assignedTo: "John Doe",
-    },
-    {
-      id: "2",
-      title: "Broken chairs in Classroom A",
-      category: "Infrastructure",
-      status: "resolved" as const,
-      date: "2025-01-10",
-      description: "Several chairs in Classroom A are broken and uncomfortable to sit on during lectures.",
-      assignedTo: "Jane Smith",
-    },
-    {
-      id: "3",
-      title: "Late response from faculty regarding project queries",
-      category: "Faculty",
-      status: "pending" as const,
-      date: "2025-01-18",
-      description: "Haven't received responses to important project-related questions submitted via email a week ago.",
-    },
-    {
-      id: "4",
-      title: "AC not working in cafeteria",
-      category: "Facilities",
-      status: "in-progress" as const,
-      date: "2025-01-16",
-      description: "The air conditioning system in the cafeteria has been malfunctioning for the past three days.",
-      assignedTo: "Mike Johnson",
-    },
-  ];
+  useEffect(() => {
+    const checkAuthAndFetch = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        toast.error("Please login to view your complaints");
+        navigate("/auth");
+        return;
+      }
+
+      fetchComplaints(session.user.id);
+    };
+
+    checkAuthAndFetch();
+  }, [navigate]);
+
+  const fetchComplaints = async (userId: string) => {
+    try {
+      setLoading(true);
+      const { data, error } = await supabase
+        .from('complaints')
+        .select(`
+          *,
+          assigned_profile:profiles!assigned_to(name)
+        `)
+        .eq('student_id', userId)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      const formattedComplaints = data.map((complaint) => ({
+        id: complaint.id,
+        title: complaint.title,
+        category: complaint.category,
+        status: complaint.status,
+        date: new Date(complaint.created_at).toLocaleDateString(),
+        description: complaint.description,
+        assignedTo: complaint.assigned_profile?.name || undefined,
+      }));
+
+      setComplaints(formattedComplaints);
+    } catch (error: any) {
+      toast.error(error.message || "Failed to fetch complaints");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const filteredComplaints = complaints.filter((complaint) => {
     const matchesSearch =
@@ -68,43 +83,51 @@ const TrackComplaints = () => {
           </p>
         </div>
 
-        {/* Filters */}
-        <div className="flex flex-col sm:flex-row gap-4 mb-8">
-          <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search complaints..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
-            />
+        {loading ? (
+          <div className="flex justify-center items-center py-12">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-full sm:w-[180px]">
-              <SelectValue placeholder="Filter by status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Status</SelectItem>
-              <SelectItem value="pending">Pending</SelectItem>
-              <SelectItem value="in-progress">In Progress</SelectItem>
-              <SelectItem value="resolved">Resolved</SelectItem>
-              <SelectItem value="rejected">Rejected</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        {/* Complaints List */}
-        <div className="space-y-4">
-          {filteredComplaints.length > 0 ? (
-            filteredComplaints.map((complaint) => (
-              <ComplaintCard key={complaint.id} {...complaint} />
-            ))
-          ) : (
-            <div className="text-center py-12">
-              <p className="text-muted-foreground">No complaints found</p>
+        ) : (
+          <>
+            {/* Filters */}
+            <div className="flex flex-col sm:flex-row gap-4 mb-8">
+              <div className="flex-1 relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search complaints..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-full sm:w-[180px]">
+                  <SelectValue placeholder="Filter by status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="pending">Pending</SelectItem>
+                  <SelectItem value="in-progress">In Progress</SelectItem>
+                  <SelectItem value="resolved">Resolved</SelectItem>
+                  <SelectItem value="rejected">Rejected</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
-          )}
-        </div>
+
+            {/* Complaints List */}
+            <div className="space-y-4">
+              {filteredComplaints.length > 0 ? (
+                filteredComplaints.map((complaint) => (
+                  <ComplaintCard key={complaint.id} {...complaint} />
+                ))
+              ) : (
+                <div className="text-center py-12">
+                  <p className="text-muted-foreground">No complaints found</p>
+                </div>
+              )}
+            </div>
+          </>
+        )}
       </div>
     </Layout>
   );
