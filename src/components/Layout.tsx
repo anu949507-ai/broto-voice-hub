@@ -161,9 +161,14 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
       {/* Footer */}
       <footer className="border-t mt-12 py-6 bg-card">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <p className="text-center text-sm text-muted-foreground">
-            © 2025 BrotoHelp. Built for Brototype students and staff.
-          </p>
+          <div className="flex flex-col items-center space-y-2">
+            <p className="text-center text-sm text-muted-foreground">
+              © 2025 BrotoHelp. Built for Brototype students and staff.
+            </p>
+            <Link to="/admin" className="text-xs text-muted-foreground hover:text-primary transition-colors">
+              Admin Login
+            </Link>
+          </div>
         </div>
       </footer>
     </div>

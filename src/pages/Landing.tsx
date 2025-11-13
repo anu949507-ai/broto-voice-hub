@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { AlertCircle, FileText, MessageSquare, TrendingUp, CheckCircle, Clock } from "lucide-react";
 import { Link } from "react-router-dom";
 import Layout from "@/components/Layout";
+import brototypelogo from "@/assets/brototype-logo.png";
 
 const Landing = () => {
   const features = [
@@ -40,6 +41,9 @@ const Landing = () => {
       <section className="relative overflow-hidden bg-gradient-to-b from-primary/5 to-background">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-28">
           <div className="text-center space-y-8">
+            <div className="flex justify-center mb-6">
+              <img src={brototypelogo} alt="Brototype Logo" className="h-20 md:h-24 w-auto" />
+            </div>
             <div className="space-y-4">
               <h1 className="text-4xl md:text-6xl font-bold tracking-tight text-foreground">
                 Your Voice Matters at{" "}
