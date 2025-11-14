@@ -17,7 +17,7 @@ const Auth = () => {
   
   // Determine initial tab based on URL query parameter
   const mode = searchParams.get("mode");
-  const initialTab = mode === "signup" ? "signup" : "login"; // signin and login both go to login tab
+  const initialTab = mode === "signup" ? "signup" : mode === "signin" ? "signin" : "login";
   const [activeTab, setActiveTab] = useState(initialTab);
 
   const [loginData, setLoginData] = useState({
@@ -42,7 +42,7 @@ const Auth = () => {
           .from("user_roles")
           .select("role")
           .eq("user_id", session.user.id)
-          .single();
+          .maybeSingle();
         
         if (roles?.role === "admin" || roles?.role === "staff") {
           navigate("/staff");
@@ -60,7 +60,7 @@ const Auth = () => {
           .from("user_roles")
           .select("role")
           .eq("user_id", session.user.id)
-          .single();
+          .maybeSingle();
         
         if (roles?.role === "admin" || roles?.role === "staff") {
           navigate("/staff");
@@ -159,13 +159,14 @@ const Auth = () => {
         <CardHeader>
           <CardTitle className="text-2xl">BrotoHelp</CardTitle>
           <CardDescription>
-            Student & Admin Access - Use any option to login
+            Student & Admin Access - Use any option below
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full grid-cols-2">
+            <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="login">Login</TabsTrigger>
+              <TabsTrigger value="signin">Sign In</TabsTrigger>
               <TabsTrigger value="signup">Sign Up</TabsTrigger>
             </TabsList>
 
@@ -202,6 +203,43 @@ const Auth = () => {
                 <Button type="submit" className="w-full" disabled={loading}>
                   {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Login
+                </Button>
+              </form>
+            </TabsContent>
+
+            <TabsContent value="signin">
+              <form onSubmit={handleLogin} className="space-y-4 mt-4">
+                <div className="space-y-2">
+                  <Label htmlFor="signin-email">Email</Label>
+                  <Input
+                    id="signin-email"
+                    type="email"
+                    placeholder="your.email@example.com"
+                    value={loginData.email}
+                    onChange={(e) =>
+                      setLoginData({ ...loginData, email: e.target.value })
+                    }
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="signin-password">Password</Label>
+                  <Input
+                    id="signin-password"
+                    type="password"
+                    placeholder="Enter your password"
+                    value={loginData.password}
+                    onChange={(e) =>
+                      setLoginData({ ...loginData, password: e.target.value })
+                    }
+                    required
+                  />
+                </div>
+
+                <Button type="submit" className="w-full" disabled={loading}>
+                  {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Sign In
                 </Button>
               </form>
             </TabsContent>
