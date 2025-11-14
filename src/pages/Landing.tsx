@@ -1,9 +1,9 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { AlertCircle, FileText, MessageSquare, TrendingUp, CheckCircle, Clock } from "lucide-react";
+import { AlertCircle, FileText, MessageSquare, TrendingUp, CheckCircle, Clock, Shield } from "lucide-react";
 import { Link } from "react-router-dom";
 import Layout from "@/components/Layout";
-import brototypelogo from "@/assets/brototype-logo.png";
+import brototypeHub from "@/assets/brototype-hub.jpg";
 
 const Landing = () => {
   const features = [
@@ -39,30 +39,50 @@ const Landing = () => {
     <Layout>
       {/* Hero Section */}
       <section className="relative overflow-hidden bg-gradient-to-b from-primary/5 to-background">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-28">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-20">
           <div className="text-center space-y-8">
-            <div className="flex justify-center mb-6">
-              <img src={brototypelogo} alt="Brototype Logo" className="h-20 md:h-24 w-auto" />
-            </div>
             <div className="space-y-4">
               <h1 className="text-4xl md:text-6xl font-bold tracking-tight text-foreground">
-                Your Voice Matters at{" "}
-                <span className="text-primary">Brototype</span>
+                Welcome to <span className="text-primary">Brototype Hub</span>
               </h1>
               <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto">
-                Submit, track, and resolve complaints efficiently with BrotoHelp
+                Your premier tech training and innovation center
+              </p>
+            </div>
+            
+            {/* Hub Image */}
+            <div className="max-w-5xl mx-auto rounded-xl overflow-hidden shadow-2xl">
+              <img 
+                src={brototypeHub} 
+                alt="Brototype Training Hub" 
+                className="w-full h-auto object-cover"
+              />
+            </div>
+
+            <div className="space-y-4 pt-8">
+              <h2 className="text-2xl md:text-3xl font-semibold text-foreground">
+                Submit, Track & Resolve Complaints Efficiently
+              </h2>
+              <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+                BrotoHelp - Making your voice heard at Brototype
               </p>
             </div>
             
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-              <Link to="/submit">
-                <Button size="lg" className="text-lg px-8">
-                  Submit a Complaint
+              <Link to="/auth">
+                <Button size="lg" className="text-lg px-8 min-w-[200px]">
+                  Student Sign Up
                 </Button>
               </Link>
-              <Link to="/track">
-                <Button size="lg" variant="outline" className="text-lg px-8">
-                  Track Complaints
+              <Link to="/auth">
+                <Button size="lg" variant="outline" className="text-lg px-8 min-w-[200px]">
+                  Student Login
+                </Button>
+              </Link>
+              <Link to="/admin">
+                <Button size="lg" variant="secondary" className="text-lg px-8 min-w-[200px]">
+                  <Shield className="mr-2 h-5 w-5" />
+                  Admin Login
                 </Button>
               </Link>
             </div>
