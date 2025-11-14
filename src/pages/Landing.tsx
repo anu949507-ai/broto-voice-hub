@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { AlertCircle, FileText, MessageSquare, TrendingUp, CheckCircle, Clock, Shield } from "lucide-react";
+import { AlertCircle, FileText, MessageSquare, TrendingUp, CheckCircle, Clock } from "lucide-react";
 import { Link } from "react-router-dom";
 import Layout from "@/components/Layout";
 import brototypeHub from "@/assets/brototype-hub.jpg";
@@ -43,10 +43,11 @@ const Landing = () => {
           <div className="text-center space-y-8">
             <div className="space-y-4">
               <h1 className="text-4xl md:text-6xl font-bold tracking-tight text-foreground">
-                Welcome to <span className="text-primary">Brototype Hub</span>
+                Your Voice Matters at{" "}
+                <span className="text-primary">Brototype</span>
               </h1>
               <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto">
-                Your premier tech training and innovation center
+                Submit, track, and resolve complaints efficiently with BrotoHelp
               </p>
             </div>
             
@@ -54,35 +55,25 @@ const Landing = () => {
             <div className="max-w-5xl mx-auto rounded-xl overflow-hidden shadow-2xl">
               <img 
                 src={brototypeHub} 
-                alt="Brototype Training Hub" 
+                alt="Brototype Kochi Hub" 
                 className="w-full h-auto object-cover"
               />
             </div>
-
-            <div className="space-y-4 pt-8">
-              <h2 className="text-2xl md:text-3xl font-semibold text-foreground">
-                Submit, Track & Resolve Complaints Efficiently
-              </h2>
-              <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-                BrotoHelp - Making your voice heard at Brototype
-              </p>
-            </div>
             
-            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-              <Link to="/auth">
+            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-8">
+              <Link to="/auth?mode=signup">
                 <Button size="lg" className="text-lg px-8 min-w-[200px]">
-                  Student Sign Up
+                  Sign Up
                 </Button>
               </Link>
-              <Link to="/auth">
+              <Link to="/auth?mode=signin">
                 <Button size="lg" variant="outline" className="text-lg px-8 min-w-[200px]">
-                  Student Login
+                  Sign In
                 </Button>
               </Link>
-              <Link to="/admin">
+              <Link to="/auth?mode=login">
                 <Button size="lg" variant="secondary" className="text-lg px-8 min-w-[200px]">
-                  <Shield className="mr-2 h-5 w-5" />
-                  Admin Login
+                  Login
                 </Button>
               </Link>
             </div>

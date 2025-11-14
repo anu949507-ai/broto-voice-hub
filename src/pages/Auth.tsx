@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,8 +12,13 @@ import { Loader2 } from "lucide-react";
 const Auth = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const [searchParams] = useSearchParams();
   const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState("login");
+  
+  // Determine initial tab based on URL query parameter
+  const mode = searchParams.get("mode");
+  const initialTab = mode === "signup" ? "signup" : "login"; // signin and login both go to login tab
+  const [activeTab, setActiveTab] = useState(initialTab);
 
   const [loginData, setLoginData] = useState({
     email: "",
@@ -30,16 +35,38 @@ const Auth = () => {
 
   useEffect(() => {
     // Check if user is already logged in
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (session) {
-        navigate("/");
+        // Check if user is admin
+        const { data: roles } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", session.user.id)
+          .single();
+        
+        if (roles?.role === "admin" || roles?.role === "staff") {
+          navigate("/staff");
+        } else {
+          navigate("/");
+        }
       }
     });
 
     // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (session) {
-        navigate("/");
+        // Check if user is admin
+        const { data: roles } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", session.user.id)
+          .single();
+        
+        if (roles?.role === "admin" || roles?.role === "staff") {
+          navigate("/staff");
+        } else {
+          navigate("/");
+        }
       }
     });
 
@@ -132,7 +159,7 @@ const Auth = () => {
         <CardHeader>
           <CardTitle className="text-2xl">BrotoHelp</CardTitle>
           <CardDescription>
-            Student Complaint Management System
+            Student & Admin Access - Use any option to login
           </CardDescription>
         </CardHeader>
         <CardContent>
