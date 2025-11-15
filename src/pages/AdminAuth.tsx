@@ -14,40 +14,40 @@ const AdminAuth = () => {
   const [password, setPassword] = useState("");
   const navigate = useNavigate();
 
+  // Centralized admin check to avoid duplicate toasts and races
+  const checkAdminAndNavigate = async (userId: string) => {
+    const { data: roles } = await supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', userId)
+      .eq('role', 'admin')
+      .maybeSingle();
+
+    if (roles) {
+      toast.success("Welcome, admin");
+      navigate("/staff");
+    } else {
+      toast.error("Unauthorized: Admin access required");
+      await supabase.auth.signOut();
+    }
+  };
+
   useEffect(() => {
-    const checkSession = async () => {
+    // Initial session check
+    const init = async () => {
       const { data: { session } } = await supabase.auth.getSession();
-      if (session) {
-        const { data: roles } = await supabase
-          .from('user_roles')
-          .select('role')
-          .eq('user_id', session.user.id)
-          .eq('role', 'admin')
-          .maybeSingle();
-        
-        if (roles) {
-          navigate("/staff");
-        }
+      if (session?.user?.id) {
+        await checkAdminAndNavigate(session.user.id);
       }
     };
-    
-    checkSession();
+    init();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (event === 'SIGNED_IN' && session) {
-        const { data: roles } = await supabase
-          .from('user_roles')
-          .select('role')
-          .eq('user_id', session.user.id)
-          .eq('role', 'admin')
-          .maybeSingle();
-        
-        if (roles) {
-          navigate("/staff");
-        } else {
-          toast.error("Unauthorized: Admin access required");
-          await supabase.auth.signOut();
-        }
+    // Listen for auth changes but defer any async work to avoid deadlocks
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN' && session?.user?.id) {
+        setTimeout(() => {
+          checkAdminAndNavigate(session.user!.id);
+        }, 0);
       }
     });
 
@@ -59,36 +59,17 @@ const AdminAuth = () => {
     setLoading(true);
 
     try {
-      const { data: signInData, error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
 
       if (error) throw error;
 
-      // Immediately verify admin role and navigate
-      const { data: sessionData } = await supabase.auth.getSession();
-      const userId = sessionData?.session?.user?.id;
+      const userId = data?.user?.id ?? (await supabase.auth.getUser()).data.user?.id;
       if (userId) {
-        const { data: roles } = await supabase
-          .from('user_roles')
-          .select('role')
-          .eq('user_id', userId)
-          .eq('role', 'admin')
-          .maybeSingle();
-
-        if (roles) {
-          toast.success("Login successful!");
-          navigate("/staff");
-          return;
-        } else {
-          toast.error("Unauthorized: Admin access required");
-          await supabase.auth.signOut();
-          return;
-        }
+        await checkAdminAndNavigate(userId);
       }
-
-      toast.success("Login successful!");
     } catch (error: any) {
       toast.error(error.message || "Login failed");
     } finally {
