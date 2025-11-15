@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { AlertCircle, FileText, MessageSquare, TrendingUp, CheckCircle, Clock } from "lucide-react";
 import { Link } from "react-router-dom";
 import Layout from "@/components/Layout";
-import brototypeHub from "@/assets/brototype-workspace.jpg";
+import brototypeHub from "@/assets/brototype-kochi-hub.png";
 
 const Landing = () => {
   const features = [
@@ -55,7 +55,8 @@ const Landing = () => {
             <div className="max-w-5xl mx-auto rounded-xl overflow-hidden shadow-2xl">
               <img 
                 src={brototypeHub} 
-                alt="Brototype Kochi Hub" 
+                alt="Brototype Kochi Hub interior photo"
+                loading="lazy"
                 className="w-full h-auto object-cover"
               />
             </div>

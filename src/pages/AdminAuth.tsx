@@ -59,12 +59,34 @@ const AdminAuth = () => {
     setLoading(true);
 
     try {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data: signInData, error } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
 
       if (error) throw error;
+
+      // Immediately verify admin role and navigate
+      const { data: sessionData } = await supabase.auth.getSession();
+      const userId = sessionData?.session?.user?.id;
+      if (userId) {
+        const { data: roles } = await supabase
+          .from('user_roles')
+          .select('role')
+          .eq('user_id', userId)
+          .eq('role', 'admin')
+          .maybeSingle();
+
+        if (roles) {
+          toast.success("Login successful!");
+          navigate("/staff");
+          return;
+        } else {
+          toast.error("Unauthorized: Admin access required");
+          await supabase.auth.signOut();
+          return;
+        }
+      }
 
       toast.success("Login successful!");
     } catch (error: any) {
