@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { AlertCircle, FileText, MessageSquare, TrendingUp, CheckCircle, Clock } from "lucide-react";
 import { Link } from "react-router-dom";
 import Layout from "@/components/Layout";
-import brototypeHub from "@/assets/brototype-hub.jpg";
+import brototypeHub from "@/assets/brototype-workspace.jpg";
 
 const Landing = () => {
   const features = [
