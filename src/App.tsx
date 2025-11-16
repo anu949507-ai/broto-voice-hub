@@ -11,6 +11,7 @@ import TrackComplaints from "./pages/TrackComplaints";
 import FAQ from "./pages/FAQ";
 import Guidance from "./pages/Guidance";
 import StaffDashboard from "./pages/StaffDashboard";
+import ComplaintDetail from "./pages/ComplaintDetail";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -30,6 +31,7 @@ const App = () => (
           <Route path="/faq" element={<FAQ />} />
           <Route path="/guidance" element={<Guidance />} />
           <Route path="/staff" element={<StaffDashboard />} />
+          <Route path="/staff/complaint/:id" element={<ComplaintDetail />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
