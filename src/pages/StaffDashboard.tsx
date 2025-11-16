@@ -186,7 +186,11 @@ const StaffDashboard = () => {
               <TabsContent value={activeTab} className="mt-6 space-y-4">
                 {filteredComplaints.length > 0 ? (
                   filteredComplaints.map((complaint) => (
-                    <ComplaintCard key={complaint.id} {...complaint} />
+                    <ComplaintCard 
+                      key={complaint.id} 
+                      {...complaint} 
+                      onClick={() => navigate(`/staff/complaint/${complaint.id}`)}
+                    />
                   ))
                 ) : (
                   <div className="text-center py-12">
