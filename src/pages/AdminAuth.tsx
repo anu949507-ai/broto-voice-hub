@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -14,8 +14,12 @@ const AdminAuth = () => {
   const [password, setPassword] = useState("");
   const navigate = useNavigate();
 
-  // Centralized admin check to avoid duplicate toasts and races
+  // Prevent duplicate toasts/navigation
+  const actedRef = useRef(false);
+
   const checkAdminAndNavigate = async (userId: string) => {
+    if (actedRef.current) return;
+
     const { data: roles } = await supabase
       .from('user_roles')
       .select('role')
@@ -24,12 +28,36 @@ const AdminAuth = () => {
       .maybeSingle();
 
     if (roles) {
+      actedRef.current = true;
       toast.success("Welcome, admin");
       navigate("/staff");
-    } else {
-      toast.error("Unauthorized: Admin access required");
-      await supabase.auth.signOut();
+      return;
     }
+
+    // Try to bootstrap first admin automatically (only works if none exists)
+    try {
+      await supabase.functions.invoke('bootstrap-admin');
+    } catch {}
+
+    // Re-check after bootstrap attempt
+    const { data: after } = await supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', userId)
+      .eq('role', 'admin')
+      .maybeSingle();
+
+    if (after) {
+      actedRef.current = true;
+      toast.success("Welcome, admin");
+      navigate("/staff");
+      return;
+    }
+
+    // Still not admin
+    actedRef.current = true;
+    toast.error("Unauthorized: Admin access required");
+    await supabase.auth.signOut();
   };
 
   useEffect(() => {
@@ -42,7 +70,7 @@ const AdminAuth = () => {
     };
     init();
 
-    // Listen for auth changes but defer any async work to avoid deadlocks
+    // Listen for auth changes; defer async work to avoid deadlocks
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_IN' && session?.user?.id) {
         setTimeout(() => {
